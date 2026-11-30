@@ -4,7 +4,7 @@
     // =========================================================================
     // 1. Resolução Dinâmica da URL da API (Local vs Cloudflare Pages + Render)
     // =========================================================================
-    const RENDER_API_URL = 'https://SEU-SERVICO.onrender.com';
+    const RENDER_API_URL = 'https://pet-clinic-api-ftvk.onrender.com';
     const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
         ? window.location.origin
         : RENDER_API_URL;
@@ -761,3 +761,4 @@
 
     document.addEventListener('DOMContentLoaded', init);
 })();
+
