@@ -11,12 +11,22 @@ public class Owner {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    private Long version;
+
     private String name;
+
+    @Column(unique = true)
     private String email;
     private String phone;
 
     @OneToMany(mappedBy = "owner")
     private List<Pet> pets;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
 
     public Owner(OwnerRequestDTO inputData){
         this.name = inputData.name();
@@ -65,6 +75,14 @@ public class Owner {
 
     public void setPets(List<Pet> pets) {
         this.pets = pets;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 
     @Override

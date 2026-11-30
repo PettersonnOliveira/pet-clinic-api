@@ -1,189 +1,153 @@
 # 🐶 Pet Clinic API
- 
-API REST desenvolvida para gerenciar uma clínica veterinária: cadastro de tutores (owners) e de seus pets. Permite consultar, atualizar e remover tanto tutores quanto animais, mantendo o vínculo entre eles.
- 
-Este é o quinto projeto do meu portfólio de estudos em Java e Spring Boot, com foco em relacionamento bidirecional entre entidades (`@OneToMany` / `@ManyToOne`) e DTOs que expõem apenas dados resumidos de uma entidade relacionada.
- 
-## 💡 Problema que resolve
- 
-Clínicas veterinárias que controlam cadastros de forma manual ou dispersa enfrentam problemas como:
- 
-- Perder o vínculo entre um pet e seu tutor
-- Cadastrar um pet sem garantir que o tutor informado realmente existe
-- Falta de um cadastro centralizado e consultável de tutores e animais
- 
-A Pet Clinic API resolve isso centralizando o cadastro de tutores e pets, garantindo que todo pet esteja sempre associado a um tutor válido.
- 
-## 🛠️ Tecnologias utilizadas
- 
-- **Java 21**
-- **Spring Boot**
-- **Spring Web** (REST API)
-- **Spring Data JPA**
-- **MySQL**
-- **Bean Validation** (validação de dados de entrada)
-- **Maven**
- 
-## 🏗️ Arquitetura
- 
-```
-Controller → Service → Repository → Banco de Dados
-```
- 
-- **Controller**: recebe requisições HTTP e devolve respostas
-- **Service**: contém as regras de negócio, incluindo a validação de que o tutor existe antes de cadastrar um pet
-- **Repository**: comunicação com o banco de dados
-- **DTOs**: protegem a API — o `PetResponseDTO` expõe apenas o nome do tutor (`ownerName`), sem aninhar o objeto `Owner` inteiro
-- **Exceptions**: exceções customizadas capturadas globalmente, garantindo respostas de erro consistentes
- 
-## 📦 Modelo de dados
- 
-### Owner
-| Campo | Tipo |
-|---|---|
-| id | Long |
-| name | String |
-| email | String |
-| phone | String |
-| pets | List\<Pet\> (relacionamento `@OneToMany`) |
- 
-### Pet
-| Campo | Tipo |
-|---|---|
-| id | Long |
-| name | String |
-| species | String |
-| breed | String |
-| age | Integer |
-| owner | Owner (relacionamento `@ManyToOne`) |
- 
-## 🧠 Relacionamento
- 
-```
-1 Owner
-  ↓
-  N Pets
-```
- 
-- `Owner` → `@OneToMany(mappedBy = "owner")` → um tutor pode ter vários pets
-- `Pet` → `@ManyToOne` → cada pet pertence a exatamente um tutor
- 
-Diferente dos projetos anteriores (que usavam uma entidade intermediária para relações N:N), aqui a relação é uma cadeia direta 1:N — mais simples de modelar, mas foi a primeira vez lidando com o relacionamento **bidirecional**: a lista de pets é visível a partir do `Owner`, e o `owner` é visível a partir do `Pet`.
- 
-## 📌 Endpoints disponíveis
- 
-### Owners
-| Ação | Método | Rota |
-|---|---|---|
-| Cadastrar tutor | `POST` | `/owners` |
-| Listar tutores | `GET` | `/owners` |
-| Buscar tutor por ID | `GET` | `/owners/{id}` |
-| Atualizar tutor | `PUT` | `/owners/{id}` |
-| Deletar tutor | `DELETE` | `/owners/{id}` |
- 
-### Pets
-| Ação | Método | Rota |
-|---|---|---|
-| Cadastrar pet | `POST` | `/pets` |
-| Listar pets | `GET` | `/pets` |
-| Buscar pet por ID | `GET` | `/pets/{id}` |
-| Atualizar pet | `PUT` | `/pets/{id}` |
-| Deletar pet | `DELETE` | `/pets/{id}` |
- 
-### Exemplo — Cadastrar pet
- 
-**POST** `/pets`
- 
-```json
-{
-  "name": "Rex",
-  "species": "Cachorro",
-  "breed": "Labrador",
-  "age": 3,
-  "ownerId": 1
-}
-```
- 
-**Resposta (201 Created)**
- 
-```json
-{
-  "id": 1,
-  "name": "Rex",
-  "species": "Cachorro",
-  "breed": "Labrador",
-  "age": 3,
-  "ownerName": "Camila Souza"
-}
-```
- 
-> A resposta mostra apenas o nome do tutor (`ownerName`), não o objeto `Owner` completo — evitando payloads desnecessariamente grandes e mantendo a resposta focada no que interessa para esse endpoint.
- 
-## 🔥 Regra de negócio
- 
-| Regra | Comportamento |
-|---|---|
-| `ownerId` precisa existir para cadastrar um pet | `404 Not Found` |
- 
-## ⚠️ Tratamento de erros
- 
-A API utiliza exceções customizadas, capturadas globalmente através de `@RestControllerAdvice`:
- 
-- **`ResourceNotFoundException`** → devolve `404 Not Found` (recurso não encontrado pelo ID)
-- **`BusinessRuleException`** → devolve `400 Bad Request` (reservada para futuras regras de negócio)
- 
-## ✅ Validações
- 
-Os DTOs de entrada possuem validação via Bean Validation nos campos obrigatórios (`name`, `email`, `species`, entre outros), retornando `400 Bad Request` quando violadas.
- 
-## ⚙️ Como rodar o projeto localmente
- 
-### Pré-requisitos
-- Java 21 instalado
-- MySQL rodando localmente
-- Maven (ou usar o `mvnw` incluso no projeto)
- 
-### Passos
- 
-1. Clone o repositório
-```bash
-git clone <url-do-repositorio>
-```
- 
-2. Configure o banco de dados no arquivo `src/main/resources/application.properties`:
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/pet_clinic?createDatabaseIfNotExist=true
-spring.datasource.username=SEU_USUARIO
-spring.datasource.password=SUA_SENHA
-spring.jpa.hibernate.ddl-auto=update
-```
- 
-> ⚠️ Este arquivo contém credenciais sensíveis e não deveria ser versionado com dados reais em um projeto de produção.
- 
-3. Execute a aplicação:
-```bash
-./mvnw spring-boot:run
-```
- 
-4. A API estará disponível em `http://localhost:8080`
- 
-### Testando
- 
-Recomenda-se o uso do [Postman](https://www.postman.com/) ou [Insomnia](https://insomnia.rest/) para testar os endpoints.
- 
-## 🗺️ Próximos passos (roadmap)
- 
-- [ ] Entidade `Appointment` (consultas), com relacionamento a `Pet`
-- [ ] Endpoint para listar todos os pets de um tutor específico
-- [ ] Autenticação e autorização com Spring Security + JWT
- 
-## 📝 O que aprendi construindo esse projeto
- 
-- Relacionamento bidirecional `@OneToMany` / `@ManyToOne`, e o papel do `mappedBy` para indicar qual lado "dono" da relação controla a chave estrangeira
-- DTOs de resposta que expõem apenas um dado resumido de uma entidade relacionada (`ownerName`), em vez de aninhar o objeto inteiro
-- Debug de um problema real de sincronização entre a Entity e o schema do banco: quando uma anotação de geração de ID é adicionada depois que a tabela já existe, é necessário recriar a tabela para a mudança ter efeito
-- Reforço da separação entre a responsabilidade de cada Service — a regra "o tutor precisa existir" pertence ao `PetService`, não ao `OwnerService`
- 
+
+API REST e frontend estático para gestão de uma clínica veterinária, com cadastro de tutores (`Owner`), animais (`Pet`), autenticação stateless com **Spring Security + JWT**, migrações versionadas com **Flyway** e isolamento de dados por usuário (`USER` e `ADMIN`).
+
 ---
- 
-Desenvolvido por Petterson Oliveira como parte do meu portfólio de estudos em Java e Spring Boot.
+
+## 🏗️ Arquitetura e Tecnologias
+
+| Camada | Tecnologia |
+|---|---|
+| **Linguagem & Runtime** | Java 21 |
+| **Framework Backend** | Spring Boot 4.1.0 (Web MVC, Data JPA, Bean Validation) |
+| **Segurança & Autenticação** | Spring Security + JWT (`jjwt` 0.11.5) + BCrypt |
+| **Migrações de Banco** | Flyway (`flyway-core` + `flyway-database-postgresql`) |
+| **Banco de Dados (Produção)** | Neon PostgreSQL (pool HikariCP otimizado) |
+| **Banco de Dados (Testes)** | H2 em memória (`src/test/resources/application.properties`) |
+| **Frontend Estático** | HTML5, CSS3 e JavaScript puro (`src/main/resources/static`) |
+| **Container & Deploy Backend** | Docker (multi-stage build, 512 MB RAM) no **Render** |
+| **Hospedagem Frontend** | **Cloudflare Pages** (consumindo a API via CORS) |
+
+### Fluxo da Arquitetura
+
+```text
+[Cloudflare Pages (HTML/CSS/JS)]
+        │  HTTPS + JWT (Bearer Token) + CORS
+        ▼
+[Render (Docker / Spring Boot API)]
+   ├── SecurityConfig + JwtAuthenticationFilter
+   ├── Controllers (/auth, /owners, /pets, /health)
+   ├── Services (Regras de Negócio & Isolamento por Usuário)
+   └── Repositories (Spring Data JPA) + Flyway Migrations
+        │  SSL (sslmode=require)
+        ▼
+[Neon PostgreSQL]
+```
+
+### Controle de Acesso e Isolamento
+
+| Funcionalidade | `USER` | `ADMIN` |
+|---|---|---|
+| Cadastro (`POST /auth/register`) | Sempre cria `USER` | — |
+| Consultar / Cadastrar / Editar Tutores e Animais | Apenas os próprios | Todos |
+| Excluir Tutores e Animais (`DELETE`) | Bloqueado (`403`) | Permitido (`204`) |
+
+---
+
+## ⚙️ Variáveis de Ambiente
+
+A aplicação carrega automaticamente variáveis de um arquivo `.env` na raiz do projeto (via `spring.config.import=optional:file:.env[.properties]`).
+
+### Obrigatórias
+
+| Variável | Descrição | Exemplo |
+|---|---|---|
+| `DB_URL` | URL JDBC do Neon PostgreSQL | `jdbc:postgresql://ep-seu-endpoint.neon.tech/neondb?sslmode=require` |
+| `DB_USER` | Usuário do banco PostgreSQL | `neondb_owner` |
+| `DB_PASSWORD` | Senha do banco PostgreSQL | `sua-senha-segura` |
+| `JWT_SECRET` | Chave HMAC-SHA256 para assinar tokens (mínimo **32 caracteres**) | `gere-uma-chave-aleatoria-longa-aqui` |
+
+### Opcionais (possuem valor padrão)
+
+| Variável | Descrição | Padrão |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | Ative `prod` no Render para usar `ddl-auto=validate` com Flyway | *(default)* |
+| `JWT_EXPIRATION_MS` | Tempo de expiração do JWT em milissegundos | `3600000` (1 hora) |
+| `ADMIN_EMAIL` | Usuário/e-mail do administrador criado no startup (`AdminSeedConfig`) | `admin@sistema.com` |
+| `ADMIN_PASSWORD` | Senha do administrador inicial (se vazia, o seed é ignorado) | *(vazio)* |
+| `CORS_ALLOWED_ORIGINS` | Origens permitidas para CORS separadas por vírgula | `http://localhost:8080,https://*.pages.dev` |
+| `PORT` | Porta HTTP do servidor | `8080` |
+
+---
+
+## 🚀 Como Executar Localmente
+
+1. **Clone o repositório e acesse a pasta:**
+   ```bash
+   git clone <url-do-repositorio>
+   cd Pet-Clinic-API
+   ```
+
+2. **Crie o arquivo `.env` a partir do modelo:**
+   ```bash
+   cp .env.example .env
+   ```
+   Preencha `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (mínimo 32 caracteres) e, opcionalmente, `ADMIN_PASSWORD`.
+
+3. **Execute a aplicação com o Maven Wrapper:**
+   - **Windows (PowerShell / CMD):**
+     ```powershell
+     .\mvnw.cmd spring-boot:run
+     ```
+   - **Linux / macOS:**
+     ```bash
+     ./mvnw spring-boot:run
+     ```
+
+4. **Acesse no navegador:**
+   `http://localhost:8080`
+
+---
+
+## 🐳 Empacotamento Docker (Render)
+
+O projeto possui um `Dockerfile` multi-stage na raiz otimizado para containers com **512 MB de RAM**:
+- **Stage `build`:** `maven:3.9.9-eclipse-temurin-21-alpine` executando `mvn clean package -DskipTests -B`.
+- **Stage `runtime`:** `eclipse-temurin:21-jre-alpine` executando com usuário não-root (`appuser`), `HEALTHCHECK` apontando para `/health` e flags de memória `-Xmx384m -XX:+UseSerialGC`.
+
+Para testar o build Docker localmente:
+
+```bash
+docker build -t pet-clinic-api .
+docker run --rm -p 8080:8080 --env-file .env pet-clinic-api
+```
+
+### Deploy Frontend (Cloudflare Pages)
+1. Publique o conteúdo de `src/main/resources/static` no **Cloudflare Pages**.
+2. Em `src/main/resources/static/js/app.js`, atualize a constante `RENDER_API_URL` com a URL do seu serviço no Render (sem barra no final).
+3. Configure `CORS_ALLOWED_ORIGINS` no Render incluindo o domínio do Cloudflare Pages (ex.: `https://seu-projeto.pages.dev`).
+
+---
+
+## 📌 Endpoints Principais
+
+| Recurso | Método | Rota | Acesso |
+|---|---|---|---|
+| Healthcheck | `GET` | `/health` | Pública |
+| Cadastro | `POST` | `/auth/register` | Pública (`Role.USER`) |
+| Login | `POST` | `/auth/login` | Pública |
+| Tutores | `GET`, `POST`, `PUT` | `/owners`, `/owners/{id}` | JWT (`USER` próprios / `ADMIN` todos) |
+| Excluir Tutor | `DELETE` | `/owners/{id}` | JWT (`ADMIN`) |
+| Animais | `GET`, `POST`, `PUT` | `/pets`, `/pets/{id}` | JWT (`USER` próprios / `ADMIN` todos) |
+| Excluir Animal | `DELETE` | `/pets/{id}` | JWT (`ADMIN`) |
+
+---
+
+## 🧪 Testes Automatizados
+
+Os testes de integração utilizam **H2 em memória** (`src/test/resources/application.properties`), cobrindo:
+- Cadastro (`POST /auth/register`) e login (`POST /auth/login`) com geração de JWT válido (`200`).
+- Rejeição de tokens ausentes, inválidos ou adulterados (`401`).
+- Bloqueio de ações administrativas (`DELETE`) para `USER` (`403`) e isolamento de dados entre usuários distintos (`403`).
+- Regras de negócio de domínio (e-mail duplicado `409`, tutor inexistente `404`, validação de campos `400`).
+
+Para executar a verificação completa:
+
+- **Windows:**
+  ```powershell
+  .\mvnw.cmd clean verify
+  ```
+- **Linux / macOS:**
+  ```bash
+  ./mvnw clean verify
+  ```

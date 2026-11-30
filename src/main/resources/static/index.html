@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pet Clinic — Gestão Veterinária</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Banner discreto de Cold Start -->
+    <div id="cold-start-banner" class="cold-start-banner hidden" role="status" aria-live="polite">
+        <span class="cold-start-spinner" aria-hidden="true"></span>
+        <span>Iniciando o servidor na nuvem... O primeiro acesso pode levar até 50 segundos.</span>
+    </div>
+
+    <!-- Container de notificações (Toasts) -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Tela de Autenticação (Login / Cadastro) -->
+    <main id="auth-view" class="auth-wrapper">
+        <section class="auth-card">
+            <div class="auth-brand">
+                <div class="brand-icon" aria-hidden="true">🐾</div>
+                <div>
+                    <h1>Pet Clinic</h1>
+                    <p>Sistema de Gestão Veterinária</p>
+                </div>
+            </div>
+
+            <div class="auth-tabs" role="tablist">
+                <button id="tab-login" class="auth-tab active" type="button" role="tab" aria-selected="true">Entrar</button>
+                <button id="tab-register" class="auth-tab" type="button" role="tab" aria-selected="false">Cadastrar</button>
+            </div>
+
+            <div id="auth-alert" class="alert hidden" role="alert"></div>
+
+            <!-- Formulário de Login -->
+            <form id="login-form" class="auth-form" novalidate>
+                <div class="form-group">
+                    <label for="login-username">Usuário ou E-mail</label>
+                    <input type="text" id="login-username" name="username" placeholder="Digite seu usuário" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Senha</label>
+                    <input type="password" id="login-password" name="password" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+                <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+                    Entrar na Clínica
+                </button>
+            </form>
+
+            <!-- Formulário de Cadastro -->
+            <form id="register-form" class="auth-form hidden" novalidate>
+                <div class="form-group">
+                    <label for="register-username">Usuário</label>
+                    <input type="text" id="register-username" name="username" placeholder="Escolha um nome de usuário" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="register-email">E-mail</label>
+                    <input type="email" id="register-email" name="email" placeholder="seu@email.com" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="register-password">Senha</label>
+                    <input type="password" id="register-password" name="password" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="new-password">
+                </div>
+                <button type="submit" id="register-submit-btn" class="btn btn-primary btn-block">
+                    Criar Conta
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <!-- Aplicação Principal (Dashboard + CRUD) -->
+    <div id="app-view" class="app-shell hidden">
+        <header class="topbar">
+            <div class="topbar-left">
+                <span class="brand-icon small" aria-hidden="true">🐾</span>
+                <span class="topbar-title">Pet Clinic</span>
+            </div>
+
+            <nav class="topbar-nav" aria-label="Navegação principal">
+                <button type="button" class="nav-btn active" data-tab="dashboard">Dashboard</button>
+                <button type="button" class="nav-btn" data-tab="pets">Animais (Pets)</button>
+                <button type="button" class="nav-btn" data-tab="owners">Tutores (Owners)</button>
+            </nav>
+
+            <div class="topbar-right">
+                <div class="user-chip">
+                    <span id="current-username" class="user-name">usuário</span>
+                    <span id="current-role-badge" class="role-badge role-user">USER</span>
+                </div>
+                <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Sair</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Aba Dashboard -->
+            <section id="tab-dashboard" class="tab-panel active">
+                <div class="page-header">
+                    <div>
+                        <h2>Dashboard</h2>
+                        <p class="subtitle">Visão geral dos tutores e animais cadastrados na clínica.</p>
+                    </div>
+                    <div class="header-actions">
+                        <button type="button" id="dash-refresh-btn" class="btn btn-secondary">Atualizar Dados</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <article class="stat-card">
+                        <span class="stat-label">Total de Animais</span>
+                        <strong id="stat-total-pets" class="stat-value">0</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">Total de Tutores</span>
+                        <strong id="stat-total-owners" class="stat-value">0</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">Média de Idade (Pets)</span>
+                        <strong id="stat-avg-age" class="stat-value">0 anos</strong>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">Seu Perfil de Acesso</span>
+                        <strong id="stat-role" class="stat-value">USER</strong>
+                    </article>
+                </div>
+
+                <div class="dashboard-grid">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <h3>Animais Recentes</h3>
+                            <button type="button" class="btn btn-link" data-goto="pets">Ver todos →</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>Espécie</th>
+                                        <th>Idade</th>
+                                        <th>Tutor</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-pets-body">
+                                    <tr><td colspan="4" class="empty-cell">Carregando...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-header">
+                            <h3>Tutores Recentes</h3>
+                            <button type="button" class="btn btn-link" data-goto="owners">Ver todos →</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>E-mail</th>
+                                        <th>Telefone</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-owners-body">
+                                    <tr><td colspan="3" class="empty-cell">Carregando...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- Aba Pets -->
+            <section id="tab-pets" class="tab-panel hidden">
+                <div class="page-header">
+                    <div>
+                        <h2>Animais (Pets)</h2>
+                        <p class="subtitle">Gerencie os animais atendidos pela clínica.</p>
+                    </div>
+                    <div class="header-actions">
+                        <input type="search" id="pet-search" class="search-input" placeholder="Buscar por nome, espécie ou tutor...">
+                        <button type="button" id="new-pet-btn" class="btn btn-primary">+ Novo Animal</button>
+                    </div>
+                </div>
+
+                <section class="panel">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome</th>
+                                    <th>Espécie</th>
+                                    <th>Raça</th>
+                                    <th>Idade</th>
+                                    <th>Tutor</th>
+                                    <th class="actions-col">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pets-table-body">
+                                <tr><td colspan="7" class="empty-cell">Nenhum animal encontrado.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- Aba Tutores (Owners) -->
+            <section id="tab-owners" class="tab-panel hidden">
+                <div class="page-header">
+                    <div>
+                        <h2>Tutores (Owners)</h2>
+                        <p class="subtitle">Gerencie o cadastro dos tutores responsáveis pelos animais.</p>
+                    </div>
+                    <div class="header-actions">
+                        <input type="search" id="owner-search" class="search-input" placeholder="Buscar por nome, e-mail ou telefone...">
+                        <button type="button" id="new-owner-btn" class="btn btn-primary">+ Novo Tutor</button>
+                    </div>
+                </div>
+
+                <section class="panel">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome</th>
+                                    <th>E-mail</th>
+                                    <th>Telefone</th>
+                                    <th class="actions-col">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="owners-table-body">
+                                <tr><td colspan="5" class="empty-cell">Nenhum tutor encontrado.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal de Pet (Criar / Editar) -->
+    <div id="pet-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pet-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="pet-modal-title">Novo Animal</h3>
+                <button type="button" class="modal-close" data-close-modal="pet-modal" aria-label="Fechar">&times;</button>
+            </div>
+            <form id="pet-form" class="modal-form">
+                <input type="hidden" id="pet-id">
+                <div class="form-group">
+                    <label for="pet-name">Nome *</label>
+                    <input type="text" id="pet-name" maxlength="120" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="pet-species">Espécie *</label>
+                        <input type="text" id="pet-species" maxlength="60" placeholder="Ex.: Cachorro, Gato" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pet-breed">Raça</label>
+                        <input type="text" id="pet-breed" maxlength="80" placeholder="Ex.: SRD, Labrador">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="pet-age">Idade (anos) *</label>
+                        <input type="number" id="pet-age" min="0" required>
+                    </div>
+                    <div class="form-group" id="pet-owner-group">
+                        <label for="pet-owner-id">Tutor *</label>
+                        <select id="pet-owner-id" required>
+                            <option value="">Selecione um tutor...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close-modal="pet-modal">Cancelar</button>
+                    <button type="submit" id="pet-save-btn" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Tutor (Criar / Editar) -->
+    <div id="owner-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="owner-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="owner-modal-title">Novo Tutor</h3>
+                <button type="button" class="modal-close" data-close-modal="owner-modal" aria-label="Fechar">&times;</button>
+            </div>
+            <form id="owner-form" class="modal-form">
+                <input type="hidden" id="owner-id">
+                <div class="form-group">
+                    <label for="owner-name">Nome *</label>
+                    <input type="text" id="owner-name" maxlength="120" required>
+                </div>
+                <div class="form-group">
+                    <label for="owner-email">E-mail *</label>
+                    <input type="email" id="owner-email" maxlength="150" required>
+                </div>
+                <div class="form-group">
+                    <label for="owner-phone">Telefone *</label>
+                    <input type="text" id="owner-phone" maxlength="30" placeholder="(11) 99999-9999" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close-modal="owner-modal">Cancelar</button>
+                    <button type="submit" id="owner-save-btn" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

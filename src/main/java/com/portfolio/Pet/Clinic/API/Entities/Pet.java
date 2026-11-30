@@ -10,13 +10,18 @@ public class Pet {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    private Long version;
+
     private String name;
     private String species;
     private String breed;
     private Integer age;
 
     @ManyToOne
-    private Owner owner;
+    @JoinColumn(name = "owner_id")
+    private com.portfolio.Pet.Clinic.API.Entities.Owner owner;
 
     public Pet(){
     }

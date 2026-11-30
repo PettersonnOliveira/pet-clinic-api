@@ -4,8 +4,10 @@ import com.portfolio.Pet.Clinic.API.DTOS.PetRequestDTO;
 import com.portfolio.Pet.Clinic.API.DTOS.PetResponseDTO;
 import com.portfolio.Pet.Clinic.API.DTOS.PetUpdateDTO;
 import com.portfolio.Pet.Clinic.API.Services.PetService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,7 +23,7 @@ public class PetController {
     }
 
     @PostMapping
-    public ResponseEntity<PetResponseDTO> create ( @RequestBody PetRequestDTO inputData){
+    public ResponseEntity<PetResponseDTO> create ( @Valid @RequestBody PetRequestDTO inputData){
         PetResponseDTO petResponseDTO = petService.create(inputData);
         return ResponseEntity.status(HttpStatus.CREATED).body(petResponseDTO);
     }
@@ -39,11 +41,12 @@ public class PetController {
         return ResponseEntity.ok(petResponseDTO);
     }
     @PutMapping("/{id}")
-    public ResponseEntity<PetResponseDTO> update (@PathVariable Long id, @RequestBody PetUpdateDTO updateData){
+    public ResponseEntity<PetResponseDTO> update (@PathVariable Long id, @Valid @RequestBody PetUpdateDTO updateData){
         PetResponseDTO petResponseDTO = petService.update(id,updateData);
         return ResponseEntity.ok(petResponseDTO);
     }
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id){
         petService.delete(id);
         return ResponseEntity.noContent().build();

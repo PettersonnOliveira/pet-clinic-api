@@ -5,14 +5,15 @@ import com.portfolio.Pet.Clinic.API.DTOS.PetResponseDTO;
 import com.portfolio.Pet.Clinic.API.DTOS.PetUpdateDTO;
 import com.portfolio.Pet.Clinic.API.Entities.Owner;
 import com.portfolio.Pet.Clinic.API.Entities.Pet;
-import com.portfolio.Pet.Clinic.API.Exceptions.BusinessRuleException;
 import com.portfolio.Pet.Clinic.API.Exceptions.ResourceNotFoundException;
 import com.portfolio.Pet.Clinic.API.Repositories.OwnerRepository;
 import com.portfolio.Pet.Clinic.API.Repositories.PetRepository;
+import com.portfolio.Pet.Clinic.API.security.SecurityUtils;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-
 
 @Service
 public class PetService {
@@ -24,9 +25,11 @@ public class PetService {
         this.ownerRepository = ownerRepository;
     }
 
-    public PetResponseDTO create(PetRequestDTO inputData){
+    @Transactional
+    public PetResponseDTO create(PetRequestDTO inputData) {
         Owner owner = ownerRepository.findById(inputData.ownerId())
                 .orElseThrow(() -> new ResourceNotFoundException("Owner não encontrado"));
+        assertOwnerAccess(owner);
 
         Pet pet = new Pet(inputData);
         pet.setOwner(owner);
@@ -34,23 +37,35 @@ public class PetService {
         return new PetResponseDTO(petSalva);
     }
 
-    public List<PetResponseDTO> listAll(){
-        List<Pet> petList = petRepository.findAll();
-
+    @Transactional(readOnly = true)
+    public List<PetResponseDTO> listAll() {
+        List<Pet> petList;
+        if (SecurityUtils.isAdmin()) {
+            petList = petRepository.findAll();
+        } else {
+            String username = SecurityUtils.getCurrentUsername();
+            petList = username != null
+                    ? petRepository.findAllByOwnerUserUsername(username)
+                    : List.of();
+        }
         return petList.stream()
                 .map(PetResponseDTO::new)
                 .toList();
     }
-    public PetResponseDTO findById(Long id){
+
+    @Transactional(readOnly = true)
+    public PetResponseDTO findById(Long id) {
         Pet pet = petRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet não encontrado"));
-
+        assertOwnerAccess(pet.getOwner());
         return new PetResponseDTO(pet);
     }
 
-    public PetResponseDTO update(Long id, PetUpdateDTO updateData){
+    @Transactional
+    public PetResponseDTO update(Long id, PetUpdateDTO updateData) {
         Pet pet = petRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet não encontrado"));
+        assertOwnerAccess(pet.getOwner());
 
         pet.setName(updateData.name());
         pet.setSpecies(updateData.species());
@@ -61,10 +76,21 @@ public class PetService {
         return new PetResponseDTO(petUpdate);
     }
 
-    public void delete(Long id){
+    @Transactional
+    public void delete(Long id) {
         Pet pet = petRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet não encontrado"));
-
         petRepository.delete(pet);
+    }
+
+    private void assertOwnerAccess(Owner owner) {
+        if (SecurityUtils.isAdmin()) {
+            return;
+        }
+        String currentUsername = SecurityUtils.getCurrentUsername();
+        if (owner == null || owner.getUser() == null
+                || !owner.getUser().getUsername().equals(currentUsername)) {
+            throw new AccessDeniedException("Acesso negado a este animal.");
+        }
     }
 }
