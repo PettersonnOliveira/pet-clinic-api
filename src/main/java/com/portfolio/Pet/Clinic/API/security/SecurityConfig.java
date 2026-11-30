@@ -27,7 +27,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @Value("${CORS_ALLOWED_ORIGINS:http://localhost:8080,https://*.pages.dev}")
+    @Value("${CORS_ALLOWED_ORIGINS:http://localhost:8080,https://pet-clinic-api.pages.dev,https://*.pages.dev}")
     private String corsAllowedOrigins;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
@@ -82,3 +82,4 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 }
+
